@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, MapPin, Calendar, Users } from 'lucide-react'
+import { Search, MapPin } from 'lucide-react'
 import { Button, Input } from '@/components/ui'
 import { useAirportSearch } from '@/hooks/useAirportSearch'
 import { todayISO } from '@/utils/formatters'

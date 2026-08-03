@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
 import { query, validationResult } from 'express-validator'
 import { searchFlights, getFlightById } from '../services/flightService'
 import type { ApiResponse, Flight, SearchParams } from '../types/index'
@@ -13,7 +13,7 @@ const searchValidation = [
   query('cabinClass').optional().isIn(['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST']),
 ]
 
-router.get('/search', searchValidation, async (req, res) => {
+router.get('/search', searchValidation, async (req: Request, res: Response) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
     const response: ApiResponse<null> = { success: false, data: null, error: errors.array()[0]?.msg as string }
@@ -34,7 +34,7 @@ router.get('/search', searchValidation, async (req, res) => {
   res.json(response)
 })
 
-router.get('/:id', (req, res) => {
+router.get('/:id', (req: Request, res: Response) => {
   const flight = getFlightById(req.params['id'] ?? '')
   if (!flight) {
     const response: ApiResponse<null> = { success: false, data: null, error: 'Flight not found' }

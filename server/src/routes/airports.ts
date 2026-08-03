@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
 import { query, validationResult } from 'express-validator'
 import airportsData from '../data/airports.json'
 import type { Airport, ApiResponse } from '../types/index'
@@ -8,7 +8,7 @@ const router = Router()
 router.get(
   '/',
   [query('keyword').isString().isLength({ min: 1 }).withMessage('keyword is required')],
-  (req, res) => {
+  (req: Request, res: Response) => {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
       const response: ApiResponse<null> = { success: false, data: null, error: errors.array()[0]?.msg as string }

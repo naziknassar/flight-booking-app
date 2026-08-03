@@ -83,7 +83,8 @@ export async function searchWithDuffel(params: SearchParams): Promise<Flight[]> 
   }
 
   const response = await duffel.offerRequests.create({
-    slices: [{ origin: params.from, destination: params.to, departure_date: params.date }],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    slices: [{ origin: params.from, destination: params.to, departure_date: params.date }] as any,
     passengers,
     cabin_class: (cabinMap[params.cabinClass ?? 'ECONOMY'] ?? 'economy') as 'economy' | 'premium_economy' | 'business' | 'first',
     return_offers: true,

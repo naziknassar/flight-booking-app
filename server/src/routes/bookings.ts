@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
 import { body, validationResult } from 'express-validator'
 import { getFlightById } from '../services/flightService'
 import { saveBooking, getBooking } from '../services/bookingService'
@@ -19,7 +19,7 @@ const passengerValidation = [
   body('seats').isArray({ min: 1 }),
 ]
 
-router.post('/', passengerValidation, (req, res) => {
+router.post('/', passengerValidation, (req: Request, res: Response) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
     const response: ApiResponse<null> = { success: false, data: null, error: errors.array()[0]?.msg as string }
@@ -57,7 +57,7 @@ router.post('/', passengerValidation, (req, res) => {
   res.status(201).json(response)
 })
 
-router.get('/:id', (req, res) => {
+router.get('/:id', (req: Request, res: Response) => {
   const booking = getBooking(req.params['id'] ?? '')
   if (!booking) {
     const response: ApiResponse<null> = { success: false, data: null, error: 'Booking not found' }

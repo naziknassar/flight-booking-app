@@ -18,6 +18,7 @@ export interface Flight {
   departureTime: string
   arrivalTime: string
   duration: string
+  durationMinutes: number
   stops: number
   price: number
   currency: string

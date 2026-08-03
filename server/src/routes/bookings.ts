@@ -58,7 +58,7 @@ router.post('/', passengerValidation, (req: Request, res: Response) => {
 })
 
 router.get('/:id', (req: Request, res: Response) => {
-  const booking = getBooking(req.params['id'] ?? '')
+  const booking = getBooking(String(req.params['id'] ?? ''))
   if (!booking) {
     const response: ApiResponse<null> = { success: false, data: null, error: 'Booking not found' }
     res.status(404).json(response)

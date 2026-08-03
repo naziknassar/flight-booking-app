@@ -35,7 +35,7 @@ router.get('/search', searchValidation, async (req: Request, res: Response) => {
 })
 
 router.get('/:id', (req: Request, res: Response) => {
-  const flight = getFlightById(req.params['id'] ?? '')
+  const flight = getFlightById(String(req.params['id'] ?? ''))
   if (!flight) {
     const response: ApiResponse<null> = { success: false, data: null, error: 'Flight not found' }
     res.status(404).json(response)

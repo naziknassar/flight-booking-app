@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+/* SkyBook identity: a night departure from the desert. Indigo sky, sunrise amber, sand. */
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f7f4ee, #090d1c);
+  --surface: light-dark(#ffffff, #121830);
+  --ink: light-dark(#121a35, #eef0fb);
+  --muted: light-dark(#545b76, #a7aecb);
+  --line: light-dark(#e4ded2, #2a335a);
+  --brand: light-dark(#263279, #aebaff);
+  --on-brand: light-dark(#ffffff, #0b1030);
+  --soft: light-dark(#eceefb, #1c2450);
+  --accent: light-dark(#f5a63d, #ffbd59);
+  --on-accent: #22150a;
+  --accent-ink: light-dark(#8a4f00, #ffbd59);
+  --danger: light-dark(#b42318, #ffa59e);
+  --sky-top: light-dark(#141b4d, #0d1236);
+  --sky-mid: light-dark(#2e2f7a, #1f2158);
+  --sky-end: light-dark(#8a4a72, #4d2b55);
+  --on-sky: #ffffff;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-on-sky: var(--on-sky);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(18 26 53 / 0.06), 0 12px 32px -16px rgb(18 26 53 / 0.22);
+}
+
+body { background: var(--canvas); color: var(--ink); }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+
+@utility wrap { @apply mx-auto w-full max-w-5xl px-4; }
+@utility sky { background: linear-gradient(170deg, var(--sky-top) 20%, var(--sky-mid) 65%, var(--sky-end)); color: var(--on-sky); }
+@utility card { @apply rounded-3xl border border-line bg-surface p-3 shadow-card min-[360px]:p-5; }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-widest text-muted; }
+@utility pill { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold; }
+@utility field { @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium; }
+@utility control { @apply min-h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink transition-colors hover:border-brand; }
+@utility btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-accent text-on-accent enabled:hover:brightness-105 enabled:active:scale-98; }
+@utility btn-quiet { @apply btn border border-line bg-surface text-ink enabled:hover:border-brand; }
+
+:focus-visible, [data-focus-visible] { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sky :focus-visible { outline-color: var(--on-sky); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+@media print {
+  header, footer, aside, .no-print { display: none !important; }
+}

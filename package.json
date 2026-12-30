@@ -1,5 +1,35 @@
 {
+  "name": "skybook",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "api",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names api,web \"npm run dev -w api\" \"npm run dev -w web\"",
+    "typecheck": "tsc --noEmit -p shared && tsc --noEmit -p api && npm run typecheck -w web",
+    "lint": "eslint .",
+    "test": "TSX_TSCONFIG_PATH=api/tsconfig.json node --import tsx --test shared/test/*.test.ts api/test/*.test.ts",
+    "test:e2e": "playwright test",
+    "build": "npm run build -w web"
+  },
   "devDependencies": {
-    "tsx": "^4.23.5"
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.79.0"
   }
 }

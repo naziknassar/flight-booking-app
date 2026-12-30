@@ -180,7 +180,7 @@ function CheckoutForm({ trip }: { trip: Trip }) {
         ))}
         {error && <p role="alert" className="text-danger">{error}</p>}
         {error && !provider && <button type="button" className="btn-quiet" onClick={() => { setError(''); setMapVersion((v) => v + 1) }}>{m.results.retry}</button>}
-        <button type="submit" className="btn-primary" disabled={busy || !provider}>{busy ? m.book.paying : fill(provider === 'stripe' ? m.book.payStripe : m.book.pay, { price: formatMoney(expectedTotal) })}</button>
+        <button type="submit" className="btn-primary" disabled={busy || !provider} aria-busy={busy}>{busy ? m.book.paying : fill(provider === 'stripe' ? m.book.payStripe : m.book.pay, { price: formatMoney(expectedTotal) })}</button>
       </section>
       </div>
     </form>

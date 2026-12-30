@@ -11,6 +11,7 @@ import { choicePrice, tripStore, type Choice } from '@/lib/storage'
 import { SelectField } from './fields'
 import { FlightSummary } from './FlightSummary'
 import { CheckIcon } from './Icons'
+import { SearchForm } from './SearchForm'
 import { Steps } from './Steps'
 
 /** Starts empty: a new search or a retry mounts a new list. */
@@ -54,7 +55,7 @@ function FareButton({ offer, fare, selected, onChoose }: { offer: Offer; fare: O
   const features = [fill(m.fare.bag, { kg: rules.bagKg }), m.fare.seatChoice, rules.refundable ? m.fare.refundable : m.fare.nonRefundable]
   return (
     <button type="button" aria-pressed={selected} onClick={() => onChoose({ offer, family: fare.family })}
-      className="flex cursor-pointer flex-col gap-2 rounded-2xl border border-line p-4 text-left transition hover:border-brand aria-pressed:border-brand aria-pressed:bg-soft aria-pressed:ring-1 aria-pressed:ring-brand">
+      className="flex cursor-pointer flex-col gap-2 rounded-2xl border border-line p-4 text-left transition hover:-translate-y-0.5 hover:border-brand hover:shadow-card aria-pressed:border-brand aria-pressed:bg-soft aria-pressed:ring-1 aria-pressed:ring-brand">
       <span className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-widest">{m.fare[fare.family]}</span>
         {selected && <span className="pill bg-brand text-on-brand"><CheckIcon className="size-3" />{m.results.chosen}</span>}
@@ -66,16 +67,15 @@ function FareButton({ offer, fare, selected, onChoose }: { offer: Offer; fare: O
   )
 }
 
-interface LegProps { title: string; query: string; choice?: Choice; onChoose: (choice: Choice) => void }
+interface LegProps { title: string; query: string; sort: Sort; onSort: (sort: Sort) => void; choice?: Choice; onChoose: (choice: Choice) => void }
 
 function Leg(props: LegProps) {
   const [attempt, setAttempt] = useState(0)
   return <LegFlights key={`${props.query}:${attempt}`} {...props} onRetry={() => setAttempt((a) => a + 1)} />
 }
 
-function LegFlights({ title, query, choice, onChoose, onRetry }: LegProps & { onRetry: () => void }) {
+function LegFlights({ title, query, sort, onSort, choice, onChoose, onRetry }: LegProps & { onRetry: () => void }) {
   const { offers, missed, done, error } = useFlights(query)
-  const [sort, setSort] = useState<Sort>('depart')
   const sorted = [...offers].sort(SORTS[sort])
   const cheapest = [...offers].sort(SORTS.price)[0]?.id
   // Only worth saying when trips actually differ in length.
@@ -87,14 +87,14 @@ function LegFlights({ title, query, choice, onChoose, onRetry }: LegProps & { on
           <h2 className="text-xl font-bold">{title}</h2>
           <p role="status" className="text-sm text-muted">{!done ? m.results.searching : offers.length ? fill(m.results.found, { count: offers.length }) : !error && m.results.none}</p>
         </div>
-        {offers.length > 1 && <div className="w-48"><SelectField label={m.results.sort} value={sort} options={sortOptions} onChange={setSort} /></div>}
+        {offers.length > 1 && <div className="w-48"><SelectField label={m.results.sort} value={sort} options={sortOptions} onChange={onSort} /></div>}
       </div>
       {missed.map((source) => <p key={source} className="text-sm text-muted">{fill(m.results.unavailable, { source })}</p>)}
       {error && <div role="alert" className="card"><p className="text-danger">{error}</p><button type="button" onClick={onRetry} className="btn-quiet mt-3">{m.results.retry}</button></div>}
-      {!done && !offers.length && [1, 2].map((key) => <div key={key} aria-hidden="true" className="card h-56 animate-pulse bg-soft" />)}
+      {!done && !offers.length && [1, 2].map((key) => <div key={key} aria-hidden="true" className="card skeleton h-56" />)}
       <ul className="grid gap-4">
         {sorted.map((offer) => (
-          <li key={offer.id} className="card grid gap-4">
+          <li key={offer.id} className="card appear grid gap-4">
             {(offer.id === cheapest || offer.id === fastest) && (
               <p className="flex gap-2">
                 {offer.id === cheapest && <span className="pill bg-accent text-on-accent">{m.results.cheapest}</span>}
@@ -116,16 +116,23 @@ function LegFlights({ title, query, choice, onChoose, onRetry }: LegProps & { on
 
 const legQuery = ({ from, to, date }: SearchInput) => new URLSearchParams({ from, to, date }).toString()
 
-/** A different search starts over, so a flight picked for one route never carries to another. */
+const isSort = (value: string | null): value is Sort => !!value && Object.hasOwn(SORTS, value)
+
+/** A different search starts over, so a flight picked for one route never carries to another. Sorting is not a new search. */
 export function Results() {
   const params = useSearchParams()
-  return <SearchResults key={params.toString()} params={params} />
+  const search = new URLSearchParams(params)
+  search.delete('sort')
+  return <SearchResults key={search.toString()} params={params} />
 }
 
 function SearchResults({ params }: { params: URLSearchParams }) {
   const router = useRouter()
   const [outbound, setOutbound] = useState<Choice>()
   const [inbound, setInbound] = useState<Choice>()
+  const [editing, setEditing] = useState(false)
+  const chosenSort = params.get('sort')
+  const sort: Sort = isSort(chosenSort) ? chosenSort : 'depart'
   const parsed = searchSchema.safeParse(Object.fromEntries(params))
   const back = params.get('back')
 
@@ -139,28 +146,47 @@ function SearchResults({ params }: { params: URLSearchParams }) {
   const total = choices.reduce((sum, c) => sum + choicePrice(c, party), 0)
   const complete = choices.length === (returning ? 2 : 1)
 
+  // Kept in the address, so a refresh or a shared link shows the same order.
+  function changeSort(next: Sort) {
+    const query = new URLSearchParams(params)
+    query.set('sort', next)
+    window.history.replaceState(null, '', `?${query}`)
+  }
+
+  function toggleEdit() {
+    // The form opens at the top of the page, under the bar.
+    if (!editing) window.scrollTo({ top: 0 })
+    setEditing(!editing)
+  }
+
   function proceed() {
     tripStore.save({ choices, party, holdId: crypto.randomUUID() })
     router.push('/book')
   }
 
   return (
-    <div className="grid gap-8">
-      <div className="sky py-8">
-        <div className="wrap flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold sm:text-4xl">{out.from} → {out.to}</h1>
-            <p className="mt-2 text-sm">
+    <div className="flex flex-col gap-6">
+      <div className="sky sticky top-0 z-10 py-3 shadow-card">
+        <div className="wrap flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold sm:text-2xl">{out.from} → {out.to}</h1>
+            <p className="truncate text-xs sm:text-sm">
               {cityName(out.from)} · {cityName(out.to)} · {formatDay(out.date)}{returning && ` – ${formatDay(returning.date)}`} · {fill(m.results.travellers, { count: out.adults + out.children + out.infants })}
             </p>
           </div>
-          <Link href="/" className="btn border border-on-sky">{m.results.edit}</Link>
+          <button type="button" aria-expanded={editing} onClick={toggleEdit} className="btn shrink-0 border border-on-sky px-4 text-sm">{editing ? m.results.close : m.results.edit}</button>
         </div>
       </div>
+      {editing && (
+        <div className="wrap appear">
+          <SearchForm onSearched={() => setEditing(false)}
+            initial={{ trip: returning ? 'return' : 'oneWay', from: out.from, to: out.to, depart: out.date, back: returning?.date ?? '', party }} />
+        </div>
+      )}
       <div className="wrap grid gap-8">
         <Steps current={0} />
-        <Leg title={fill(m.results.outbound, { from: cityName(out.from), to: cityName(out.to) })} query={legQuery(out)} choice={outbound} onChoose={setOutbound} />
-        {returning && <Leg title={fill(m.results.inbound, { from: cityName(returning.from), to: cityName(returning.to) })} query={legQuery(returning)} choice={inbound} onChoose={setInbound} />}
+        <Leg title={fill(m.results.outbound, { from: cityName(out.from), to: cityName(out.to) })} query={legQuery(out)} sort={sort} onSort={changeSort} choice={outbound} onChoose={setOutbound} />
+        {returning && <Leg title={fill(m.results.inbound, { from: cityName(returning.from), to: cityName(returning.to) })} query={legQuery(returning)} sort={sort} onSort={changeSort} choice={inbound} onChoose={setInbound} />}
         <div className="card sticky bottom-3 flex flex-wrap items-center justify-between gap-3 p-4">
           <p><span className="eyebrow block">{m.results.total}</span><strong className="font-display text-2xl tabular-nums">{formatMoney(total)}</strong></p>
           <button type="button" className="btn-primary" disabled={!complete} onClick={proceed}>{m.results.continue}</button>

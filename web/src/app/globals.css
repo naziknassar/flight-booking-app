@@ -37,6 +37,7 @@
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
   --color-on-sky: var(--on-sky);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --shadow-card: 0 1px 2px rgb(18 26 53 / 0.06), 0 12px 32px -16px rgb(18 26 53 / 0.22);
@@ -47,6 +48,12 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 
 @utility wrap { @apply mx-auto w-full max-w-5xl px-4; }
 @utility sky { background: linear-gradient(170deg, var(--sky-top) 20%, var(--sky-mid) 65%, var(--sky-end)); color: var(--on-sky); }
+/* The home hero: the same sky laid over a sunset photo. Heaviest on the left, so the headline stays readable. */
+.sky.sky-photo {
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--sky-top) 88%, transparent) 20%, color-mix(in srgb, var(--sky-mid) 65%, transparent) 55%, color-mix(in srgb, var(--sky-end) 20%, transparent)),
+    url('/hero.webp') center 42% / cover;
+}
 @utility card { @apply rounded-3xl border border-line bg-surface p-3 shadow-card min-[360px]:p-5; }
 @utility eyebrow { @apply text-xs font-semibold uppercase tracking-widest text-muted; }
 @utility pill { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold; }
@@ -56,8 +63,50 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 @utility btn-primary { @apply btn bg-accent text-on-accent enabled:hover:brightness-105 enabled:active:scale-98; }
 @utility btn-quiet { @apply btn border border-line bg-surface text-ink enabled:hover:border-brand; }
 
+/* Motion: controls ease between states and give a little under the finger. All of it stops for reduced motion (below). */
+@layer base {
+  button, .control, td > [role='button'] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, filter, scale, translate;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-smooth);
+  }
+  button:enabled:active { scale: 0.97; }
+  [role='alert'] { animation: appear 250ms var(--ease-smooth) backwards; }
+}
+
+/* Placeholder shimmer while results load, and a spinner on a button that is working. */
+@utility skeleton {
+  background: linear-gradient(100deg, var(--soft) 40%, var(--surface) 50%, var(--soft) 60%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@layer components {
+  button[aria-busy='true']::before { content: ''; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+}
+@keyframes spin { to { rotate: 1turn; } }
+
+/* Content arriving on screen: a new page, a result, a confirmation. */
+@keyframes appear { from { opacity: 0.3; translate: 0 0.5rem; } }
+@utility appear { animation: appear 320ms var(--ease-smooth) backwards; }
+
+/* Calendar and drop-down lists: React Aria marks them while they open and close. */
+@utility popover {
+  @apply border border-line bg-surface shadow-card;
+  transform-origin: top;
+  transition: opacity 160ms var(--ease-smooth), translate 160ms var(--ease-smooth), scale 160ms var(--ease-smooth);
+  &[data-entering], &[data-exiting] { opacity: 0; translate: 0 -0.375rem; scale: 0.97; }
+  &[data-placement='top'] { transform-origin: bottom; }
+  &[data-placement='top'][data-entering], &[data-placement='top'][data-exiting] { translate: 0 0.375rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
 :focus-visible, [data-focus-visible] { outline: 2px solid var(--brand); outline-offset: 2px; }
 .sky :focus-visible { outline-color: var(--on-sky); }
+/* Inside a field or list the border or ring already shows focus. */
+.control input, [role='option'] { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

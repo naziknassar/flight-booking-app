@@ -1,26 +1,32 @@
 'use client'
 
-import { getLocalTimeZone, today } from '@internationalized/date'
-import { airport, AIRPORTS, HUB, MAX_DAYS_AHEAD, MAX_SEATED, searchSchema, type AirportCode } from '@skybook/shared'
+import { getLocalTimeZone, parseDate, today } from '@internationalized/date'
+import { airport, AIRPORTS, HUB, MAX_DAYS_AHEAD, MAX_SEATED, searchSchema, type AirportCode, type Party } from '@skybook/shared'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { cityName } from '@/lib/format'
 import { fill, messages as m } from '@/lib/i18n'
-import { Counter, DateField, SelectField } from './fields'
+import { Counter, DateField, SearchField } from './fields'
 import { SwapIcon } from './Icons'
 
-const airportOptions = AIRPORTS.map((a) => ({ value: a.code, label: cityName(a.code) }))
+const airportOptions = AIRPORTS.map((a) => ({ value: a.code, label: cityName(a.code), hint: a.country }))
 const errorText = m.search.errors
 const POPULAR: readonly AirportCode[] = ['LHR', 'IST', 'BKK', 'CMB']
 
-export function SearchForm() {
+export interface SearchValues { trip: 'oneWay' | 'return'; from: AirportCode; to: AirportCode; depart: string; back: string; party: Party }
+
+const BLANK: SearchValues = { trip: 'return', from: HUB, to: 'LHR', depart: '', back: '', party: { adults: 1, children: 0, infants: 0 } }
+
+/** The home page starts blank and suggests places; the results page passes the current search to change it. */
+export function SearchForm({ initial, onSearched }: { initial?: SearchValues; onSearched?: () => void }) {
   const router = useRouter()
-  const [trip, setTrip] = useState<'oneWay' | 'return'>('return')
-  const [from, setFrom] = useState<AirportCode>(HUB)
-  const [to, setTo] = useState<AirportCode>('LHR')
-  const [depart, setDepart] = useState('')
-  const [back, setBack] = useState('')
-  const [party, setParty] = useState({ adults: 1, children: 0, infants: 0 })
+  const start = initial ?? BLANK
+  const [trip, setTrip] = useState(start.trip)
+  const [from, setFrom] = useState(start.from)
+  const [to, setTo] = useState(start.to)
+  const [depart, setDepart] = useState(start.depart)
+  const [back, setBack] = useState(start.back)
+  const [party, setParty] = useState(start.party)
   const [error, setError] = useState('')
   const min = today(getLocalTimeZone()).add({ days: 1 })
   const max = min.add({ days: MAX_DAYS_AHEAD })
@@ -36,12 +42,13 @@ export function SearchForm() {
     }
     const query = new URLSearchParams({ from, to, date: depart, ...(trip === 'return' && { back }), adults: String(party.adults), children: String(party.children), infants: String(party.infants) })
     router.push(`/search?${query}`)
+    onSearched?.()
   }
 
   function pickDestination(code: AirportCode) {
     setFrom(HUB)
     setTo(code)
-    document.getElementById('search')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    document.getElementById('search')?.scrollIntoView({ block: 'center' })
   }
 
   return (
@@ -54,14 +61,14 @@ export function SearchForm() {
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end md:col-span-2">
-          <SelectField label={m.search.from} value={from} options={airportOptions} onChange={setFrom} />
+          <SearchField label={m.search.from} value={from} options={airportOptions} onChange={setFrom} />
           <button type="button" aria-label={m.search.swap} title={m.search.swap} onClick={() => { setFrom(to); setTo(from) }} className="btn-quiet min-h-12 justify-self-center px-3">
             <SwapIcon />
           </button>
-          <SelectField label={m.search.to} value={to} options={airportOptions} onChange={setTo} />
+          <SearchField label={m.search.to} value={to} options={airportOptions} onChange={setTo} />
         </div>
         <DateField label={m.search.depart} value={depart} min={min} max={max} onChange={setDepart} />
-        {trip === 'return' && <DateField label={m.search.back} value={back} min={min} max={max} onChange={setBack} />}
+        {trip === 'return' && <DateField label={m.search.back} value={back} min={depart ? parseDate(depart) : min} max={max} onChange={setBack} />}
         <div className="flex flex-wrap gap-6 md:col-span-2">
           {(['adults', 'children', 'infants'] as const).map((key) => (
             <Counter key={key} label={m.search[key]} value={party[key]} min={key === 'adults' ? 1 : 0} max={MAX_SEATED}
@@ -72,7 +79,7 @@ export function SearchForm() {
         <button type="submit" className="btn-primary min-h-14 text-lg md:col-span-2">{m.search.submit}</button>
       </form>
 
-      <section aria-labelledby="popular">
+      {!initial && <section aria-labelledby="popular">
         <h2 id="popular" className="mb-3 text-xl font-bold">{m.hero.popular}</h2>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {POPULAR.map((code) => (
@@ -85,7 +92,7 @@ export function SearchForm() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   )
 }

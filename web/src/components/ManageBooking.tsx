@@ -1,7 +1,7 @@
 'use client'
 
 import { lookupSchema, type BookingAccess } from '@skybook/shared'
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { changeBooking, errorCode, findBooking } from '@/lib/api'
 import { formatMoney } from '@/lib/format'
 import { fill, messages as m } from '@/lib/i18n'
@@ -10,6 +10,7 @@ import { TextField } from './fields'
 import { FlightSummary } from './FlightSummary'
 import { Logo } from './Icons'
 import { Steps } from './Steps'
+import { Toast } from './Toast'
 
 export function ManageBooking() {
   const [access, setAccess] = useState(() => bookingStore.load())
@@ -18,8 +19,10 @@ export function ManageBooking() {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const clearNotice = useCallback(() => setNotice(''), [])
 
-  async function run(action: () => Promise<BookingAccess>) {
+  async function run(action: () => Promise<BookingAccess>, done = '') {
     setBusy(true)
     setError('')
     try {
@@ -27,6 +30,7 @@ export function ManageBooking() {
       bookingStore.save(next)
       setAccess(next)
       setConfirming(false)
+      setNotice(done)
     } catch (e) {
       const code = errorCode(e)
       // "Not found" on a booking already open means its access token has run out.
@@ -55,7 +59,7 @@ export function ManageBooking() {
         <TextField label={m.booking.reference} value={reference} onChange={setReference} autoComplete="off" maxLength={6} />
         <TextField label={m.booking.lastName} value={lastName} onChange={setLastName} autoComplete="off" maxLength={40} />
         {error && <p role="alert" className="text-danger">{error}</p>}
-        <button type="submit" className="btn-primary" disabled={busy}>{busy ? m.booking.finding : m.booking.find}</button>
+        <button type="submit" className="btn-primary" disabled={busy} aria-busy={busy}>{busy ? m.booking.finding : m.booking.find}</button>
       </form>
     )
 
@@ -87,16 +91,17 @@ export function ManageBooking() {
       </div>
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="no-print flex flex-wrap gap-3">
-        {active && !booking.checkedIn && <button type="button" className="btn-primary" disabled={busy} onClick={() => run(() => changeBooking(access, 'check-in'))}>{m.booking.checkIn}</button>}
+        {active && !booking.checkedIn && <button type="button" className="btn-primary" disabled={busy} aria-busy={busy} onClick={() => run(() => changeBooking(access, 'check-in'), m.booking.checkInDone)}>{m.booking.checkIn}</button>}
         {booking.checkedIn && <button type="button" className="btn-primary" onClick={() => window.print()}>{m.booking.print}</button>}
         {active && !confirming && <button type="button" className="btn-quiet" onClick={() => setConfirming(true)}>{m.booking.cancel}</button>}
         <button type="button" className="btn-quiet" onClick={() => { bookingStore.clear(); setAccess(null); setError('') }}>{m.booking.another}</button>
       </div>
+      <Toast message={notice} onDone={clearNotice} />
       {active && confirming && (
-        <div role="group" aria-label={m.booking.cancel} className="card no-print grid gap-3">
+        <div role="group" aria-label={m.booking.cancel} className="card appear no-print grid gap-3">
           <p>{fill(m.booking.cancelConfirm, { amount: formatMoney(booking.refundableCents) })}</p>
           <div className="flex gap-3">
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => run(() => changeBooking(access, 'cancel'))}>{m.booking.confirmCancel}</button>
+            <button type="button" className="btn-primary" disabled={busy} aria-busy={busy} onClick={() => run(() => changeBooking(access, 'cancel'), m.booking.cancelDone)}>{m.booking.confirmCancel}</button>
             <button type="button" className="btn-quiet" autoFocus onClick={() => setConfirming(false)}>{m.booking.keep}</button>
           </div>
         </div>

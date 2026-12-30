@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: { default: m.brand, template: `%s · 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The theme script sets data-theme before React loads, so the attribute differs on purpose.
-    <html lang="en" className={`${body.variable} ${heading.variable}`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${body.variable} ${heading.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-lg focus:bg-brand focus:p-3 focus:text-on-brand">{m.skip}</a>

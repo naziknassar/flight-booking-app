@@ -20,7 +20,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The theme script sets data-theme before React loads, so the attribute differs on purpose.
     <html lang="en" data-scroll-behavior="smooth" className={`${body.variable} ${heading.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body className="flex min-h-screen flex-col font-sans antialiased">
+      {/* Extensions such as ColorZilla add attributes to body before React loads. This covers body only, not its children. */}
+      <body className="flex min-h-screen flex-col font-sans antialiased" suppressHydrationWarning>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-lg focus:bg-brand focus:p-3 focus:text-on-brand">{m.skip}</a>
         <aside className="border-b border-line bg-soft px-4 py-2 text-center text-xs sm:text-sm">
           {m.demo} <a href={CONTACT_URL} className="font-bold underline">{m.demoLink}</a>

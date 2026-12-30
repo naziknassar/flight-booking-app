@@ -10,6 +10,7 @@ import { fill, LOCALE, messages as m } from '@/lib/i18n'
 import { bookingStore, choicePrice, tripStore, type Trip } from '@/lib/storage'
 import { TextField } from './fields'
 import { FlightSummary } from './FlightSummary'
+import { Processing } from './Processing'
 import { SeatMap } from './SeatMap'
 import { Steps } from './Steps'
 
@@ -183,6 +184,9 @@ function CheckoutForm({ trip }: { trip: Trip }) {
         <button type="submit" className="btn-primary" disabled={busy || !provider} aria-busy={busy}>{busy ? m.book.paying : fill(provider === 'stripe' ? m.book.payStripe : m.book.pay, { price: formatMoney(expectedTotal) })}</button>
       </section>
       </div>
+      {busy && <Processing {...(provider === 'stripe'
+        ? { title: m.processing.payTitle, text: m.processing.payText }
+        : { title: m.processing.confirmTitle, text: m.processing.confirmText })} />}
     </form>
   )
 }

@@ -3,7 +3,7 @@
 import { getLocalTimeZone, parseDate, today } from '@internationalized/date'
 import { airport, AIRPORTS, HUB, MAX_DAYS_AHEAD, MAX_SEATED, searchSchema, type AirportCode, type Party } from '@skybook/shared'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import { cityName } from '@/lib/format'
 import { fill, messages as m } from '@/lib/i18n'
 import { Counter, DateField, SearchField } from './fields'
@@ -11,6 +11,9 @@ import { SwapIcon } from './Icons'
 
 const airportOptions = AIRPORTS.map((a) => ({ value: a.code, label: cityName(a.code), hint: a.country }))
 const errorText = m.search.errors
+const never = () => () => {}
+// The page is built ahead of time, so only the browser knows what today is.
+const useToday = () => useSyncExternalStore(never, () => today(getLocalTimeZone()).toString(), () => '')
 const POPULAR: readonly AirportCode[] = ['LHR', 'IST', 'BKK', 'CMB']
 
 export interface SearchValues { trip: 'oneWay' | 'return'; from: AirportCode; to: AirportCode; depart: string; back: string; party: Party }
@@ -24,19 +27,22 @@ export function SearchForm({ initial, onSearched }: { initial?: SearchValues; on
   const [trip, setTrip] = useState(start.trip)
   const [from, setFrom] = useState(start.from)
   const [to, setTo] = useState(start.to)
-  const [depart, setDepart] = useState(start.depart)
-  const [back, setBack] = useState(start.back)
+  const [pickedDepart, setDepart] = useState(start.depart)
+  const [pickedBack, setBack] = useState(start.back)
+  // Both dates start at today, and the return never sits before the departure.
+  const todayDate = useToday()
+  const depart = pickedDepart || todayDate
   const [party, setParty] = useState(start.party)
+  const back = pickedBack > depart ? pickedBack : depart
   const [error, setError] = useState('')
-  const min = today(getLocalTimeZone()).add({ days: 1 })
+  const min = today(getLocalTimeZone())
   const max = min.add({ days: MAX_DAYS_AHEAD })
 
   function submit(event: FormEvent) {
     event.preventDefault()
     const parsed = searchSchema.safeParse({ from, to, date: depart, ...party })
-    const returnInvalid = trip === 'return' && (!back || back < depart)
-    if (!parsed.success || returnInvalid) {
-      const code = parsed.error?.issues[0]?.message ?? 'date'
+    if (!parsed.success) {
+      const code = parsed.error.issues[0]?.message ?? 'date'
       setError(fill(errorText[(code in errorText ? code : 'date') as keyof typeof errorText], { max: MAX_SEATED }))
       return
     }

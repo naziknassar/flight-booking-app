@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { confirmPayment, errorCode } from '@/lib/api'
 import { messages as m } from '@/lib/i18n'
 import { bookingStore, tripStore } from '@/lib/storage'
+import { Processing } from './Processing'
 
 /** Where Stripe sends the visitor back. The API asks Stripe itself whether the money arrived. */
 export function PaymentReturn() {
@@ -31,15 +32,12 @@ export function PaymentReturn() {
     return () => { cancelled = true }
   }, [request, attempt, router])
 
+  if (!error) return <Processing title={m.processing.confirmTitle} text={m.processing.confirmText} />
   return (
-    <div className="wrap card mt-10 max-w-md">
-      {error ? (
-        <div role="alert" className="grid gap-4">
-          <p>{error}</p>
-          <button type="button" className="btn-primary" onClick={() => { setError(''); setAttempt((a) => a + 1) }}>{m.results.retry}</button>
-          <Link href="/book" className="btn-quiet">{m.book.backToBooking}</Link>
-        </div>
-      ) : <p role="status">{m.book.confirming}</p>}
+    <div role="alert" className="wrap card mt-10 grid max-w-md gap-4">
+      <p>{error}</p>
+      <button type="button" className="btn-primary" onClick={() => { setError(''); setAttempt((a) => a + 1) }}>{m.results.retry}</button>
+      <Link href="/book" className="btn-quiet">{m.book.backToBooking}</Link>
     </div>
   )
 }

@@ -85,6 +85,10 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 }
 @keyframes spin { to { rotate: 1turn; } }
 
+/* The plane on the waiting screen crosses its own width, then starts again. */
+@utility fly { animation: fly 1.8s ease-in-out infinite; }
+@keyframes fly { from { translate: -2rem 0; } to { translate: 100% 0; } }
+
 /* Content arriving on screen: a new page, a result, a confirmation. */
 @keyframes appear { from { opacity: 0.3; translate: 0 0.5rem; } }
 @utility appear { animation: appear 320ms var(--ease-smooth) backwards; }

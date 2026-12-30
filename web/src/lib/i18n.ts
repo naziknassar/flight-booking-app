@@ -62,6 +62,11 @@ const en = {
     saver: 'Saver', flex: 'Flex', business: 'Business',
     bag: '{kg} kg bag', seatChoice: 'Choose your seat', refundable: 'Refundable', nonRefundable: 'No refund',
   },
+  processing: {
+    confirmTitle: 'Confirming your booking', confirmText: 'Checking your payment and reserving your seats.',
+    payTitle: 'Opening secure payment', payText: 'Taking you to Stripe.',
+    wait: 'This can take up to a minute. Please keep this page open.',
+  },
   book: {
     title: 'Complete your booking', empty: 'Choose a flight first.',
     passengers: 'Passengers', adult: 'Adult {n}', child: 'Child {n}', infant: 'Infant {n}',
@@ -74,7 +79,7 @@ const en = {
     approve: 'Approve the payment', decline: 'Decline the payment',
     pay: 'Pay {price}', paying: 'Booking…',
     stripeHint: 'You pay on Stripe\'s test page. Use card 4242 4242 4242 4242, any future date and any CVC. Never a real card.',
-    payStripe: 'Pay {price} with Stripe', confirming: 'Confirming your payment…', backToBooking: 'Back to your booking',
+    payStripe: 'Pay {price} with Stripe', backToBooking: 'Back to your booking',
   },
   booking: {
     manageTitle: 'Manage your booking', reference: 'Booking reference', lastName: 'Lead passenger last name', find: 'Find booking', finding: 'Looking…',

@@ -67,15 +67,17 @@ function FareButton({ offer, fare, selected, onChoose }: { offer: Offer; fare: O
   )
 }
 
-interface LegProps { title: string; query: string; sort: Sort; onSort: (sort: Sort) => void; choice?: Choice; onChoose: (choice: Choice) => void }
+interface LegProps { title: string; query: string; sort: Sort; onSort: (sort: Sort) => void; after?: string; choice?: Choice; onChoose: (choice: Choice) => void }
 
 function Leg(props: LegProps) {
   const [attempt, setAttempt] = useState(0)
   return <LegFlights key={`${props.query}:${attempt}`} {...props} onRetry={() => setAttempt((a) => a + 1)} />
 }
 
-function LegFlights({ title, query, sort, onSort, choice, onChoose, onRetry }: LegProps & { onRetry: () => void }) {
-  const { offers, missed, done, error } = useFlights(query)
+function LegFlights({ title, query, sort, onSort, after, choice, onChoose, onRetry }: LegProps & { onRetry: () => void }) {
+  const { offers: found, missed, done, error } = useFlights(query)
+  // A return cannot leave before the outbound flight has landed (both are that airport's local time).
+  const offers = after ? found.filter((o) => o.departAt > after) : found
   const sorted = [...offers].sort(SORTS[sort])
   const cheapest = [...offers].sort(SORTS.price)[0]?.id
   // Only worth saying when trips actually differ in length.
@@ -142,7 +144,8 @@ function SearchResults({ params }: { params: URLSearchParams }) {
   const reverse = searchSchema.safeParse({ ...out, from: out.to, to: out.from, date: back })
   const returning = back && reverse.success && reverse.data.date >= out.date ? reverse.data : null
   const party: Party = { adults: out.adults, children: out.children, infants: out.infants }
-  const choices = [outbound, returning ? inbound : undefined].filter((c): c is Choice => !!c)
+  const fits = !inbound || !outbound || inbound.offer.departAt > outbound.offer.arriveAt
+  const choices = [outbound, returning && fits ? inbound : undefined].filter((c): c is Choice => !!c)
   const total = choices.reduce((sum, c) => sum + choicePrice(c, party), 0)
   const complete = choices.length === (returning ? 2 : 1)
 
@@ -186,7 +189,7 @@ function SearchResults({ params }: { params: URLSearchParams }) {
       <div className="wrap grid gap-8">
         <Steps current={0} />
         <Leg title={fill(m.results.outbound, { from: cityName(out.from), to: cityName(out.to) })} query={legQuery(out)} sort={sort} onSort={changeSort} choice={outbound} onChoose={setOutbound} />
-        {returning && <Leg title={fill(m.results.inbound, { from: cityName(returning.from), to: cityName(returning.to) })} query={legQuery(returning)} sort={sort} onSort={changeSort} choice={inbound} onChoose={setInbound} />}
+        {returning && <Leg title={fill(m.results.inbound, { from: cityName(returning.from), to: cityName(returning.to) })} query={legQuery(returning)} after={outbound?.offer.arriveAt} sort={sort} onSort={changeSort} choice={inbound} onChoose={setInbound} />}
         <div className="card sticky bottom-3 flex flex-wrap items-center justify-between gap-3 p-4">
           <p><span className="eyebrow block">{m.results.total}</span><strong className="font-display text-2xl tabular-nums">{formatMoney(total)}</strong></p>
           <button type="button" className="btn-primary" disabled={!complete} onClick={proceed}>{m.results.continue}</button>

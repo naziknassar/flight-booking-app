@@ -1,0 +1,29 @@
+# Render Blueprint for the API. The web app deploys to Cloudflare from web/.
+services:
+  - type: web
+    name: skybook-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start -w api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: APP_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://flight-booking-app.nazikdigital.workers.dev
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: DUFFEL_ACCESS_TOKEN
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
